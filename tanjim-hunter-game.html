@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>তানজিম দ্য হান্টার - অ্যানিম্যাল শুট গেম</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background: #0b132b;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            cursor: crosshair;
+        }
+        #game-container {
+            position: relative;
+            width: 100%;
+            max-width: 520px;
+            height: 100vh;
+            max-height: 820px;
+            background: linear-gradient(180deg, #102a43 0%, #243b53 55%, #1e4620 100%);
+            border: 3px solid #334e68;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.7);
+        }
+        /* Top HUD */
+        #hud {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            right: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 18px;
+            font-weight: bold;
+            z-index: 30;
+            background: rgba(0,0,0,0.55);
+            padding: 10px 15px;
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.15);
+        }
+        .badge {
+            background: #ff9f1c;
+            color: #000;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 16px;
+        }
+        /* 3-Second Timer Bar */
+        #timer-wrapper {
+            position: absolute;
+            top: 72px;
+            left: 20px;
+            right: 20px;
+            z-index: 25;
+            display: none;
+        }
+        #timer-text {
+            text-align: center;
+            font-size: 20px;
+            font-weight: 800;
+            color: #ffde59;
+            margin-bottom: 5px;
+            text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+        }
+        #timer-bar-bg {
+            width: 100%;
+            height: 14px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+        #timer-bar {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, #ff3b3b, #ff9f1c, #2ec4b6);
+            transition: width 0.05s linear;
+        }
+        /* Arena where animals jump */
+        #arena {
+            position: absolute;
+            top: 120px;
+            bottom: 160px;
+            left: 15px;
+            right: 15px;
+            z-index: 15;
+        }
+        .animal {
+            position: absolute;
+            font-size: 75px;
+            cursor: crosshair;
+            transform: translate(-50%, -50%) scale(0.2);
+            transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275), top 0.3s ease, left 0.3s ease;
+            filter: drop-shadow(0 8px 12px rgba(0,0,0,0.6));
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .animal.active {
+            transform: translate(-50%, -50%) scale(1);
+        }
+        .animal.attacking {
+            top: 88% !important;
+            left: 50% !important;
+            transform: translate(-50%, -50%) scale(2.4) !important;
+            z-index: 40;
+            transition: all 0.3s ease-in;
+        }
+        .animal-label {
+            font-size: 13px;
+            background: rgba(220, 38, 38, 0.9);
+            color: white;
+            padding: 2px 7px;
+            border-radius: 8px;
+            margin-top: -8px;
+            font-weight: bold;
+        }
+        /* Jungle bushes */
+        #bushes {
+            position: absolute;
+            bottom: 115px;
+            width: 100%;
+            text-align: center;
+            font-size: 36px;
+            letter-spacing: 6px;
+            z-index: 12;
+            pointer-events: none;
+        }
+        /* Hero Tanjim Area */
+        #hero-zone {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 135px;
+            background: linear-gradient(180deg, #1b4332, #081c15);
+            border-top: 5px solid #40916c;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        #tanjim-avatar {
+            font-size: 56px;
+            position: relative;
+            transition: transform 0.1s;
+        }
+        #tanjim-gun {
+            position: absolute;
+            right: -28px;
+            top: 12px;
+            font-size: 36px;
+            transform: rotate(-20deg);
+            transition: transform 0.08s;
+        }
+        #tanjim-tag {
+            background: #2ec4b6;
+            color: #000;
+            font-weight: bold;
+            font-size: 14px;
+            padding: 2px 12px;
+            border-radius: 12px;
+            margin-top: 2px;
+        }
+        /* Flash & Level Banner */
+        #flash {
+            position: absolute;
+            inset: 0;
+            background: rgba(255, 250, 180, 0.65);
+            opacity: 0;
+            pointer-events: none;
+            z-index: 45;
+            transition: opacity 0.08s;
+        }
+        #banner {
+            position: absolute;
+            top: 42%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 36px;
+            font-weight: 900;
+            color: #ffde59;
+            text-shadow: 0 4px 15px rgba(0,0,0,0.9);
+            z-index: 35;
+            text-align: center;
+            pointer-events: none;
+            display: none;
+        }
+        /* Overlays */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(8, 15, 30, 0.92);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 28px;
+            z-index: 50;
+        }
+        .overlay h1 {
+            font-size: 32px;
+            margin-bottom: 12px;
+            color: #ff9f1c;
+        }
+        .overlay p {
+            font-size: 17px;
+            line-height: 1.6;
+            margin-bottom: 22px;
+            color: #e2e8f0;
+        }
+        button {
+            background: linear-gradient(135deg, #ff5400, #ffbd00);
+            color: #000;
+            border: none;
+            padding: 14px 36px;
+            font-size: 20px;
+            font-weight: 800;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(255, 84, 0, 0.45);
+            transition: transform 0.15s;
+        }
+        button:active {
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="hud">
+        <div>লেভেল: <span id="level" class="badge">১</span></div>
+        <div>শিকার: <span id="score">0</span></div>
+        <div>বাকি: <span id="remaining">0</span></div>
+    </div>
+
+    <div id="timer-wrapper">
+        <div id="timer-text">সময় বাকি: <span id="time-left">3.0</span> সেকেন্ড!</div>
+        <div id="timer-bar-bg"><div id="timer-bar"></div></div>
+    </div>
+
+    <div id="banner">লেভেল ১ শুরু!</div>
+    <div id="arena"></div>
+    <div id="bushes">🌿🌿🌿🌿🌿🌿🌿</div>
+
+    <div id="hero-zone">
+        <div id="tanjim-avatar">👦<span id="tanjim-gun">🔫</span></div>
+        <div id="tanjim-tag">হিরো: তানজিম</div>
+    </div>
+
+    <div id="flash"></div>
+
+    <!-- Start Screen -->
+    <div id="start-screen" class="overlay">
+        <div style="font-size: 65px; margin-bottom: 10px;">👦🔫</div>
+        <h1>তানজিম দ্য হান্টার</h1>
+        <p>
+            হিরো <b>তানজিম</b> জঙ্গলে হিংস্র প্রাণী শিকারে নেমেছে!<br>
+            প্রাণী সামনে আসার পর <b>মাত্র ৩ সেকেন্ডের</b> মধ্যে সবগুলোর ওপর ক্লিক/ট্যাপ করে শুট করতে হবে।<br>
+            ৩ সেকেন্ড পার হয়ে গেলে প্রাণী তানজিমকে আক্রমণ করবে এবং <b>গেম ওভার</b> হবে!
+        </p>
+        <button onclick="startGame()">শিকার শুরু করো</button>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="gameover-screen" class="overlay" style="display: none;">
+        <div style="font-size: 60px; margin-bottom: 10px;">🦁💥👦</div>
+        <h1 style="color: #ff4d4d;">গেম ওভার!</h1>
+        <p id="gameover-msg">৩ সেকেন্ডের মধ্যে শুট করতে না পারায় হিংস্র প্রাণী তানজিমকে আক্রমণ করেছে!</p>
+        <p style="font-size: 20px; font-weight: bold;">
+            অর্জিত লেভেল: <span id="final-level" style="color:#ff9f1c;">1</span> |
+            মোট শিকার: <span id="final-score" style="color:#2ec4b6;">0</span>
+        </p>
+        <button onclick="startGame()">আবার খেলো</button>
+    </div>
+</div>
+
+<script>
+    const fierceAnimals = [
+        { emoji: '🐯', name: 'বাঘ' },
+        { emoji: '🦁', name: 'সিংহ' },
+        { emoji: '🐺', name: 'নেকড়ে' },
+        { emoji: '🐻', name: 'ভাল্লুক' },
+        { emoji: '🐊', name: 'কুমির' },
+        { emoji: '🦖', name: 'ডাইনোসর' },
+        { emoji: '🦍', name: 'গরিলা' },
+        { emoji: '🐗', name: 'বন্য শূকর' }
+    ];
+
+    let level = 1;
+    let score = 0;
+    let remainingAnimals = 0;
+    let gameActive = false;
+    let roundActive = false;
+    let timeLeft = 3.0;
+    let timerInterval = null;
+
+    const levelEl = document.getElementById('level');
+    const scoreEl = document.getElementById('score');
+    const remainingEl = document.getElementById('remaining');
+    const timerWrapper = document.getElementById('timer-wrapper');
+    const timeLeftEl = document.getElementById('time-left');
+    const timerBar = document.getElementById('timer-bar');
+    const arena = document.getElementById('arena');
+    const banner = document.getElementById('banner');
+    const flash = document.getElementById('flash');
+    const gunEl = document.getElementById('tanjim-gun');
+    const tanjimAvatar = document.getElementById('tanjim-avatar');
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playGunshot() {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(35, audioCtx.currentTime + 0.16);
+        gain.gain.setValueAtTime(0.35, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.16);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.16);
+    }
+
+    function playRoar() {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(110, audioCtx.currentTime);
+        osc.frequency.linearRampToValueAtTime(55, audioCtx.currentTime + 0.45);
+        gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.45);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.45);
+    }
+
+    function startGame() {
+        level = 1;
+        score = 0;
+        gameActive = true;
+        roundActive = false;
+        scoreEl.innerText = score;
+        document.getElementById('start-screen').style.display = 'none';
+        document.getElementById('gameover-screen').style.display = 'none';
+        tanjimAvatar.innerHTML = '👦<span id="tanjim-gun">🔫</span>';
+        startLevel();
+    }
+
+    function startLevel() {
+        if (!gameActive) return;
+        clearInterval(timerInterval);
+        arena.innerHTML = '';
+        timerWrapper.style.display = 'none';
+
+        levelEl.innerText = level;
+        // Each level increases the number of fierce animals (Level 1 = 1 animal, Level 2 = 2 animals, etc.)
+        const animalCount = level;
+        remainingAnimals = animalCount;
+        remainingEl.innerText = remainingAnimals;
+
+        banner.innerText = `লেভেল ${level}
+(${animalCount}টি হিংস্র প্রাণী আসছে!)`;
+        banner.style.display = 'block';
+
+        setTimeout(() => {
+            if (!gameActive) return;
+            banner.style.display = 'none';
+            spawnAnimals(animalCount);
+        }, 1200);
+    }
+
+    function spawnAnimals(count) {
+        arena.innerHTML = '';
+        const positions = [];
+
+        for (let i = 0; i < count; i++) {
+            const animalData = fierceAnimals[Math.floor(Math.random() * fierceAnimals.length)];
+            const el = document.createElement('div');
+            el.className = 'animal';
+            el.innerHTML = `<span>${animalData.emoji}</span><span class="animal-label">${animalData.name}</span>`;
+
+            // Find non-overlapping random position
+            let left, top, tooClose;
+            let attempts = 0;
+            do {
+                left = 18 + Math.random() * 64; // 18% to 82%
+                top = 18 + Math.random() * 62;  // 18% to 80%
+                tooClose = positions.some(p => Math.hypot(p.left - left, p.top - top) < 22);
+                attempts++;
+            } while (tooClose && attempts < 25);
+
+            positions.push({ left, top });
+            el.style.left = left + '%';
+            el.style.top = top + '%';
+
+            el.onmousedown = (e) => shootAnimal(e, el);
+            el.ontouchstart = (e) => shootAnimal(e, el);
+
+            arena.appendChild(el);
+            setTimeout(() => el.classList.add('active'), 30);
+        }
+
+        // Start strict 3.0 second countdown
+        roundActive = true;
+        timeLeft = 3.0;
+        timerWrapper.style.display = 'block';
+        updateTimerUI();
+
+        timerInterval = setInterval(() => {
+            if (!gameActive || !roundActive) {
+                clearInterval(timerInterval);
+                return;
+            }
+            timeLeft -= 0.05;
+            if (timeLeft <= 0) {
+                timeLeft = 0;
+                updateTimerUI();
+                clearInterval(timerInterval);
+                triggerAttack();
+            } else {
+                updateTimerUI();
+            }
+        }, 50);
+    }
+
+    function updateTimerUI() {
+        timeLeftEl.innerText = timeLeft.toFixed(1);
+        const pct = (timeLeft / 3.0) * 100;
+        timerBar.style.width = pct + '%';
+    }
+
+    function shootAnimal(e, el) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!gameActive || !roundActive || el.dataset.shot === 'true') return;
+
+        el.dataset.shot = 'true';
+        playGunshot();
+
+        // Gun & Flash animation
+        flash.style.opacity = '1';
+        const gun = document.getElementById('tanjim-gun');
+        if (gun) gun.style.transform = 'rotate(-45deg) scale(1.25)';
+        setTimeout(() => {
+            flash.style.opacity = '0';
+            if (gun) gun.style.transform = 'rotate(-20deg) scale(1)';
+        }, 90);
+
+        el.innerHTML = '<span>💥</span>';
+        el.style.transform = 'translate(-50%, -50%) scale(1.2)';
+        setTimeout(() => el.remove(), 200);
+
+        score++;
+        remainingAnimals--;
+        scoreEl.innerText = score;
+        remainingEl.innerText = remainingAnimals;
+
+        // Check if all animals in this level are defeated
+        if (remainingAnimals <= 0) {
+            roundActive = false;
+            clearInterval(timerInterval);
+            timerWrapper.style.display = 'none';
+            level++;
+            setTimeout(() => {
+                startLevel();
+            }, 600);
+        }
+    }
+
+    function triggerAttack() {
+        gameActive = false;
+        roundActive = false;
+        playRoar();
+
+        // Remaining animals lunge at Tanjim
+        const survivors = document.querySelectorAll('.animal:not([data-shot="true"])');
+        survivors.forEach(animal => {
+            animal.classList.add('attacking');
+        });
+
+        tanjimAvatar.innerHTML = '😵';
+
+        setTimeout(() => {
+            document.getElementById('final-level').innerText = level;
+            document.getElementById('final-score').innerText = score;
+            document.getElementById('gameover-screen').style.display = 'flex';
+        }, 650);
+    }
+</script>
+
+</body>
+</html>
